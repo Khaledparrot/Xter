@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Group Video Chat</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: #e0e0e0;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: #e0e0e0;
+        }
+
+        .header {
+            background: white;
+            padding: 12px 16px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            color: #333;
+        }
+
+        .header p {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .setup-panel {
+            background: white;
+            margin: 16px;
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .setup-panel input {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        .setup-panel input:focus {
+            outline: none;
+            border-color: #999;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: #333;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:active {
+            background: #555;
+            transform: scale(0.98);
+        }
+
+        .main-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .room-controls {
+            background: white;
+            padding: 12px 16px;
+            margin: 0 16px 12px 16px;
+            border-radius: 16px;
+            flex-shrink: 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .room-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .room-buttons button {
+            flex: 1;
+            padding: 12px;
+            font-size: 14px;
+        }
+
+        .room-key-display {
+            margin-top: 12px;
+            padding: 12px;
+            background: #f0f0f0;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .room-key-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            letter-spacing: 3px;
+            margin: 8px 0;
+        }
+
+        .active-room-header {
+            background: white;
+            padding: 12px 16px;
+            margin: 0 16px 12px 16px;
+            border-radius: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            flex-shrink: 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .room-key-badge {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .leave-btn {
+            background: #999;
+            padding: 8px 16px;
+            width: auto;
+        }
+
+        .control-buttons {
+            background: white;
+            padding: 12px 16px;
+            margin: 0 16px 12px 16px;
+            border-radius: 16px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .control-buttons button {
+            flex: 1;
+            padding: 12px;
+            font-size: 14px;
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .control-buttons button.muted {
+            background: #999;
+            color: white;
+        }
+
+        .videos-wrapper {
+            flex: 1;
+            padding: 0 16px 16px 16px;
+            overflow-y: auto;
+        }
+
+        .videos-grid {
+            display: grid;
+            gap: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        }
+
+        .video-container {
+            background: #2a2a2a;
+            border-radius: 16px;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 4/3;
+        }
+
+        .video-label {
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 6px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            border-radius: 20px;
+            z-index: 2;
+            backdrop-filter: blur(4px);
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            background: #1a1a1a;
+        }
+
+        .participants-bar {
+            background: white;
+            padding: 10px 16px;
+            margin: 0 16px 16px 16px;
+            border-radius: 16px;
+            flex-shrink: 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .participants-title {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 6px;
+        }
+
+        .participants-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .participant-badge {
+            background: #e0e0e0;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #333;
+        }
+
+        .my-id-box {
+            background: #f0f0f0;
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        .my-id-box strong {
+            color: #333;
+            font-family: monospace;
+        }
+
+        .connection-status {
+            background: #fff3cd;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 11px;
+            text-align: center;
+            margin-top: 8px;
+            color: #856404;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .videos-grid {
+                grid-template-columns: 1fr;
+            }
+            .room-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+    <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+</head>
+<body>
+<div class="app-container">
+    <!-- Setup -->
+    <div id="setupSection" class="setup-panel">
+        <input type="text" id="userName" placeholder="Enter your name">
+        <button id="continueBtn">Join Chat</button>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="main-panel hidden">
+        <div id="roomSetupPanel" class="room-controls">
+            <div style="margin-bottom: 12px;">
+                <div class="my-id-box">
+                    Your ID: <strong id="myId">Loading...</strong>
+                </div>
+            </div>
+            <div class="room-buttons">
+                <button id="createRoomBtn">📋 Show My ID</button>
+            </div>
+            <div style="margin-top: 12px;">
+                <input type="text" id="callerIdInput" placeholder="Enter someone's ID to call" style="width:100%; padding:12px; border:1px solid #ddd; border-radius:12px; margin-bottom:8px;">
+                <button id="callBtn">Call This Person</button>
+            </div>
+            <div id="connectionStatus" class="connection-status hidden"></div>
+        </div>
+
+        <!-- Active Room -->
+        <div id="activeRoomPanel" class="hidden" style="flex:1; display: flex; flex-direction: column; overflow: hidden;">
+            <div class="active-room-header">
+                <div>
+                    <span style="font-size: 12px; color: #666;">Your ID:</span>
+                    <span class="room-key-badge" id="currentRoomKey"></span>
+                </div>
+                <button id="leaveRoomBtn" class="leave-btn">Disconnect All</button>
+            </div>
+
+            <div class="control-buttons">
+                <button id="toggleAudioBtn">Mute Audio</button>
+                <button id="toggleVideoBtn">Stop Video</button>
+            </div>
+
+            <div class="videos-wrapper">
+                <div class="videos-grid" id="videosGrid">
+                    <div class="video-container" id="localVideoContainer">
+                        <div class="video-label" id="localNameLabel">You</div>
+                        <video id="localVideo" autoplay muted playsinline></video>
+                    </div>
+                </div>
+            </div>
+
+            <div class="participants-bar">
+                <div class="participants-title">Connected (<span id="participantCount">0</span>)</div>
+                <div class="participants-list" id="participantsList"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const peer = new Peer();
+    let localStream;
+    let currentUserName = '';
+    let myPeerId = null;
+    let isAudioMuted = false;
+    let isVideoOff = false;
+    
+    // Store all active calls
+    let activeCalls = new Map();
+    let connectedPeers = new Set();
+
+    // DOM Elements
+    const setupSection = document.getElementById('setupSection');
+    const mainApp = document.getElementById('mainApp');
+    const userNameInput = document.getElementById('userName');
+    const continueBtn = document.getElementById('continueBtn');
+    const createRoomBtn = document.getElementById('createRoomBtn');
+    const callerIdInput = document.getElementById('callerIdInput');
+    const callBtn = document.getElementById('callBtn');
+    const roomSetupPanel = document.getElementById('roomSetupPanel');
+    const activeRoomPanel = document.getElementById('activeRoomPanel');
+    const currentRoomKeySpan = document.getElementById('currentRoomKey');
+    const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+    const toggleAudioBtn = document.getElementById('toggleAudioBtn');
+    const toggleVideoBtn = document.getElementById('toggleVideoBtn');
+    const videosGrid = document.getElementById('videosGrid');
+    const participantsList = document.getElementById('participantsList');
+    const participantCountSpan = document.getElementById('participantCount');
+    const localNameLabel = document.getElementById('localNameLabel');
+    const myIdSpan = document.getElementById('myId');
+    const connectionStatus = document.getElementById('connectionStatus');
+
+    // Get local stream
+    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+        .then(stream => {
+            localStream = stream;
+            document.getElementById('localVideo').srcObject = stream;
+            localNameLabel.textContent = currentUserName || 'You';
+        })
+        .catch(err => {
+            console.error('Media error:', err);
+            alert('Cannot access camera/microphone');
+        });
+
+    // PeerJS events
+    peer.on('open', id => {
+        myPeerId = id;
+        myIdSpan.innerText = id;
+        currentRoomKeySpan.innerText = id;
+        console.log('My ID:', id);
+    });
+
+    // Handle incoming calls
+    peer.on('call', call => {
+        console.log('Incoming call from:', call.peer);
+        showStatus('Incoming call from ' + call.peer.substring(0, 8));
+        
+        // Answer with local stream
+        call.answer(localStream);
+        
+        // Setup the call
+        setupCall(call, call.peer);
+        
+        // Add to connected peers
+        if (!connectedPeers.has(call.peer)) {
+            connectedPeers.add(call.peer);
+            updateParticipantsList();
+        }
+    });
+
+    peer.on('error', err => {
+        console.error('Peer error:', err);
+        showStatus('Error: ' + err.message);
+    });
+
+    // Setup a call
+    function setupCall(call, peerId) {
+        if (activeCalls.has(peerId)) return;
+        
+        activeCalls.set(peerId, call);
+        
+        call.on('stream', remoteStream => {
+            console.log('Got stream from:', peerId);
+            addRemoteVideo(peerId, remoteStream);
+        });
+        
+        call.on('close', () => {
+            console.log('Call closed:', peerId);
+            removeRemoteVideo(peerId);
+            activeCalls.delete(peerId);
+            connectedPeers.delete(peerId);
+            updateParticipantsList();
+        });
+        
+        call.on('error', err => {
+            console.error('Call error:', err);
+            removeRemoteVideo(peerId);
+            activeCalls.delete(peerId);
+            connectedPeers.delete(peerId);
+            updateParticipantsList();
+        });
+    }
+
+    // Make a call to someone
+    function makeCall(targetPeerId) {
+        if (targetPeerId === myPeerId) {
+            alert("You can't call yourself!");
+            return;
+        }
+        
+        if (activeCalls.has(targetPeerId)) {
+            alert('Already connected to this person!');
+            return;
+        }
+        
+        console.log('Calling:', targetPeerId);
+        showStatus('Calling ' + targetPeerId.substring(0, 8) + '...');
+        
+        const call = peer.call(targetPeerId, localStream);
+        setupCall(call, targetPeerId);
+        
+        connectedPeers.add(targetPeerId);
+        updateParticipantsList();
+    }
+
+    // Add remote video
+    function addRemoteVideo(peerId, stream) {
+        if (document.getElementById(`container-${peerId}`)) return;
+        
+        const container = document.createElement('div');
+        container.className = 'video-container';
+        container.id = `container-${peerId}`;
+        
+        const label = document.createElement('div');
+        label.className = 'video-label';
+        label.textContent = `User ${peerId.substring(0, 8)}`;
+        
+        const video = document.createElement('video');
+        video.id = `video-${peerId}`;
+        video.autoplay = true;
+        video.playsInline = true;
+        video.srcObject = stream;
+        
+        container.appendChild(label);
+        container.appendChild(video);
+        videosGrid.appendChild(container);
+        
+        showStatus('Connected to ' + peerId.substring(0, 8));
+    }
+
+    // Remove remote video
+    function removeRemoteVideo(peerId) {
+        const container = document.getElementById(`container-${peerId}`);
+        if (container) container.remove();
+    }
+
+    // Update participants list
+    function updateParticipantsList() {
+        participantCountSpan.textContent = connectedPeers.size;
+        participantsList.innerHTML = '';
+        
+        connectedPeers.forEach(peerId => {
+            const badge = document.createElement('div');
+            badge.className = 'participant-badge';
+            badge.textContent = `User ${peerId.substring(0, 8)}`;
+            participantsList.appendChild(badge);
+        });
+    }
+
+    // Show status message
+    function showStatus(msg) {
+        connectionStatus.classList.remove('hidden');
+        connectionStatus.textContent = msg;
+        setTimeout(() => {
+            connectionStatus.classList.add('hidden');
+        }, 3000);
+    }
+
+    // Disconnect from all
+    function disconnectAll() {
+        activeCalls.forEach((call, peerId) => {
+            call.close();
+        });
+        activeCalls.clear();
+        connectedPeers.clear();
+        
+        // Remove all remote videos
+        const remoteVideos = videosGrid.querySelectorAll('.video-container:not(#localVideoContainer)');
+        remoteVideos.forEach(v => v.remove());
+        
+        updateParticipantsList();
+        showStatus('Disconnected from all calls');
+    }
+
+    // Toggle audio
+    function toggleAudio() {
+        if (localStream) {
+            const audioTrack = localStream.getAudioTracks()[0];
+            if (audioTrack) {
+                isAudioMuted = !isAudioMuted;
+                audioTrack.enabled = !isAudioMuted;
+                toggleAudioBtn.textContent = isAudioMuted ? 'Unmute Audio' : 'Mute Audio';
+                toggleAudioBtn.classList.toggle('muted', isAudioMuted);
+            }
+        }
+    }
+
+    // Toggle video
+    function toggleVideo() {
+        if (localStream) {
+            const videoTrack = localStream.getVideoTracks()[0];
+            if (videoTrack) {
+                isVideoOff = !isVideoOff;
+                videoTrack.enabled = !isVideoOff;
+                toggleVideoBtn.textContent = isVideoOff ? 'Start Video' : 'Stop Video';
+                toggleVideoBtn.classList.toggle('muted', isVideoOff);
+            }
+        }
+    }
+
+    // Event listeners
+    continueBtn.onclick = () => {
+        const name = userNameInput.value.trim();
+        if (!name) {
+            alert('Please enter your name');
+            return;
+        }
+        currentUserName = name;
+        setupSection.classList.add('hidden');
+        mainApp.classList.remove('hidden');
+        localNameLabel.textContent = name;
+    };
+
+    createRoomBtn.onclick = () => {
+        if (!myPeerId) {
+            alert('Connecting... Please wait');
+            return;
+        }
+        roomSetupPanel.classList.add('hidden');
+        activeRoomPanel.classList.remove('hidden');
+        
+        // Show your ID prominently
+        currentRoomKeySpan.textContent = myPeerId;
+        
+        // Auto-copy ID to clipboard
+        navigator.clipboard.writeText(myPeerId);
+        showStatus('Your ID copied! Share it with others');
+    };
+
+    callBtn.onclick = () => {
+        const targetId = callerIdInput.value.trim();
+        if (!targetId) {
+            alert('Please enter an ID to call');
+            return;
+        }
+        if (!myPeerId) {
+            alert('Still connecting... Please wait');
+            return;
+        }
+        makeCall(targetId);
+    };
+
+    leaveRoomBtn.onclick = () => {
+        disconnectAll();
+        roomSetupPanel.classList.remove('hidden');
+        activeRoomPanel.classList.add('hidden');
+        callerIdInput.value = '';
+    };
+
+    toggleAudioBtn.onclick = toggleAudio;
+    toggleVideoBtn.onclick = toggleVideo;
+</script>
+</body>
+</html>
